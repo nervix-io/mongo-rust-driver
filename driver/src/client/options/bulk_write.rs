@@ -62,7 +62,26 @@ pub struct BulkWriteOptions {
     /// with error code 361 (`CollectionUUIDMismatch`) instead of being applied, so no operation
     /// creates the collection implicitly. The server field is outside the Stable API.
     #[serde(skip)]
-    pub collection_uuids: Option<std::collections::HashMap<crate::Namespace, crate::bson::Binary>>,
+    pub collection_uuids: Option<crate::options::CollectionUuids>,
+}
+
+/// The UUID (a BSON binary of subtype 4) each namespace of a
+/// [`bulk_write`](crate::Client::bulk_write) must have, sent as its nsInfo entry's
+/// `collectionUUID`.
+#[derive(Clone, Debug, Default)]
+pub struct CollectionUuids(std::collections::HashMap<Namespace, crate::bson::Binary>);
+
+impl CollectionUuids {
+    /// The UUID the collection of `namespace` must have, if one was given.
+    pub fn get(&self, namespace: &Namespace) -> Option<&crate::bson::Binary> {
+        self.0.get(namespace)
+    }
+}
+
+impl FromIterator<(Namespace, crate::bson::Binary)> for CollectionUuids {
+    fn from_iter<I: IntoIterator<Item = (Namespace, crate::bson::Binary)>>(iter: I) -> Self {
+        Self(iter.into_iter().collect())
+    }
 }
 
 /// A single write to be performed within a [`bulk_write`](crate::Client::bulk_write) operation.

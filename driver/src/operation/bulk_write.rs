@@ -6,7 +6,7 @@ use futures_core::TryStream;
 use futures_util::{FutureExt, TryStreamExt};
 
 use crate::{
-    bson::{rawdoc, Binary, Bson, RawArrayBuf, RawDocumentBuf},
+    bson::{rawdoc, Bson, RawArrayBuf, RawDocumentBuf},
     bson_compat::{cstr, CStr},
     bson_util::{self, RawDocumentCollection},
     checked::Checked,
@@ -22,7 +22,7 @@ use crate::{
         OperationImpl,
         MAX_ENCRYPTED_WRITE_SIZE,
     },
-    options::{BulkWriteOptions, ClientOptions, OperationType, WriteModel},
+    options::{BulkWriteOptions, ClientOptions, CollectionUuids, OperationType, WriteModel},
     results::{BulkWriteResult, DeleteResult, InsertOneResult, UpdateResult},
     BoxFuture,
     Client,
@@ -303,7 +303,7 @@ struct NamespaceInfo<'a, T: RawDocumentCollection> {
     namespaces: T,
     pending_namespace: Option<(&'a Namespace, RawDocumentBuf)>,
     // The UUID each namespace must have, sent as its nsInfo entry's collectionUUID.
-    collection_uuids: Option<&'a HashMap<Namespace, Binary>>,
+    collection_uuids: Option<&'a CollectionUuids>,
     // Cache the namespaces and their indexes to avoid traversing the namespaces array each time a
     // namespace is looked up or added.
     cache: HashMap<&'a Namespace, usize>,
@@ -313,7 +313,7 @@ impl<'a, T> NamespaceInfo<'a, T>
 where
     T: RawDocumentCollection,
 {
-    fn new(collection_uuids: Option<&'a HashMap<Namespace, Binary>>) -> Self {
+    fn new(collection_uuids: Option<&'a CollectionUuids>) -> Self {
         Self {
             namespaces: Default::default(),
             pending_namespace: None,
