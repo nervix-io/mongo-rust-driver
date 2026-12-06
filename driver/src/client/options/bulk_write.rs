@@ -56,6 +56,13 @@ pub struct BulkWriteOptions {
     /// The write concern to use for this operation.
     #[serde(skip_serializing)]
     pub write_concern: Option<WriteConcern>,
+
+    /// The UUID (a BSON binary of subtype 4) each listed namespace must have. Every operation on a
+    /// listed namespace whose collection does not exist, or exists with another UUID, is refused
+    /// with error code 361 (`CollectionUUIDMismatch`) instead of being applied, so no operation
+    /// creates the collection implicitly. The server field is outside the Stable API.
+    #[serde(skip)]
+    pub collection_uuids: Option<std::collections::HashMap<crate::Namespace, crate::bson::Binary>>,
 }
 
 /// A single write to be performed within a [`bulk_write`](crate::Client::bulk_write) operation.

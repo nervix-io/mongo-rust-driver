@@ -149,6 +149,13 @@ pub struct InsertManyOptions {
     /// Tags the query with an arbitrary [`Bson`] value to help trace the operation through the
     /// database profiler, currentOp and logs.
     pub comment: Option<Bson>,
+
+    /// The UUID (a BSON binary of subtype 4) the target collection must have. When the collection
+    /// does not exist, or exists with another UUID, the server refuses every document with error
+    /// code 361 (`CollectionUUIDMismatch`) instead of writing it, so the insert never creates the
+    /// collection implicitly. The server field is outside the Stable API.
+    #[serde(rename = "collectionUUID")]
+    pub collection_uuid: Option<crate::bson::Binary>,
 }
 
 impl InsertManyOptions {
@@ -158,6 +165,7 @@ impl InsertManyOptions {
             ordered: None,
             write_concern: options.write_concern,
             comment: options.comment,
+            collection_uuid: None,
         }
     }
 }

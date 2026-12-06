@@ -6,7 +6,7 @@ use futures_core::TryStream;
 use futures_util::{FutureExt, TryStreamExt};
 
 use crate::{
-    bson::{rawdoc, Bson, RawArrayBuf, RawDocumentBuf},
+    bson::{rawdoc, Binary, Bson, RawArrayBuf, RawDocumentBuf},
     bson_compat::{cstr, CStr},
     bson_util::{self, RawDocumentCollection},
     checked::Checked,
@@ -252,7 +252,10 @@ where
         // MAX_ENCRYPTED_WRITE_SIZE.
         let first_write_max_encrypted_size = max_bson_object_size - command_body.as_bytes().len();
 
-        let mut namespace_info: NamespaceInfo<T> = NamespaceInfo::new();
+        let collection_uuids = self
+            .options
+            .and_then(|options| options.collection_uuids.as_ref());
+        let mut namespace_info: NamespaceInfo<T> = NamespaceInfo::new(collection_uuids);
         let mut ops = T::default();
         let mut current_size = Checked::new(0);
 
@@ -299,6 +302,8 @@ where
 struct NamespaceInfo<'a, T: RawDocumentCollection> {
     namespaces: T,
     pending_namespace: Option<(&'a Namespace, RawDocumentBuf)>,
+    // The UUID each namespace must have, sent as its nsInfo entry's collectionUUID.
+    collection_uuids: Option<&'a HashMap<Namespace, Binary>>,
     // Cache the namespaces and their indexes to avoid traversing the namespaces array each time a
     // namespace is looked up or added.
     cache: HashMap<&'a Namespace, usize>,
@@ -308,10 +313,11 @@ impl<'a, T> NamespaceInfo<'a, T>
 where
     T: RawDocumentCollection,
 {
-    fn new() -> Self {
+    fn new(collection_uuids: Option<&'a HashMap<Namespace, Binary>>) -> Self {
         Self {
             namespaces: Default::default(),
             pending_namespace: None,
+            collection_uuids,
             cache: HashMap::new(),
         }
     }
@@ -329,7 +335,10 @@ where
                     )));
                 }
 
-                let namespace_doc = rawdoc! { "ns": namespace.to_string() };
+                let mut namespace_doc = rawdoc! { "ns": namespace.to_string() };
+                if let Some(uuid) = self.collection_uuids.and_then(|uuids| uuids.get(namespace)) {
+                    namespace_doc.append(cstr!("collectionUUID"), uuid.clone());
+                }
                 let next_index = self.cache.len();
                 let bytes_added = T::bytes_added(next_index, &namespace_doc)?;
                 self.pending_namespace = Some((namespace, namespace_doc));
